@@ -1,5 +1,8 @@
 # Study notes: file sync
 
+## Short answer
+Split each file into chunks at boundaries picked by a rolling hash over its bytes, store chunks under their own hash, and describe every file version as a list of chunk hashes. An edit then uploads only the few chunks whose bytes changed, and identical chunks are stored once. Keep file metadata in a separate service with a per-user change journal, so a device that was offline for weeks asks for changes since its last position instead of comparing every file. The hard parts are a few bytes inserted partway through a multi-gigabyte file, two devices that edited the same file offline, where the losing edit should be saved as a separate file next to the original rather than overwritten, and throttling transfers so sync never takes over a slow connection.
+
 ## Key trade-offs
 - **Fixed-size or content-defined chunks.** Fixed blocks are trivial to compute and index, but inserting a byte near the start shifts every later block, so the whole tail looks changed. Content-defined chunking picks boundaries from the data, so an edit changes only nearby chunks, at the cost of more CPU on the client and variable chunk sizes.
 - **Chunk size.** Small chunks give finer deltas and better dedup but more metadata and more requests. Large chunks reduce overhead and re-upload more per edit. Average files here are small, so a single size for everything wastes effort on one end or the other.

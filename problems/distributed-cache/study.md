@@ -1,5 +1,8 @@
 # Study notes: distributed cache
 
+## Short answer
+Use cache-aside: readers check the cache, load from the database on a miss and fill the entry, while writers update the database and then invalidate the key wherever it may be held. Place keys with consistent hashing so a node joining or leaving moves only a small share of them, and keep a short TTL as a safety net for any invalidation that gets lost. Shield the database from stampedes by letting one request per key reach it while the others wait for that result. The tricky parts are bounding staleness to a few seconds after a write, warming a cold cluster without a flood of identical queries, and keeping reads working when a node dies.
+
 ## Key trade-offs
 - **Cache-aside or write-through.** Cache-aside fills on a miss and is simple and tolerant of cache loss, but a write followed by a stale read is possible. Write-through keeps the cache current, but writes cost more and a cache of mostly cold items fills with data nobody reads. With 2% writes and a long tail, think hard about whether paying on every write is worth it.
 - **Invalidate or update on write.** Deleting the key forces the next reader to repopulate, which is safe and creates a miss. Writing the new value avoids the miss and risks a race where an older value lands after a newer one. Deleting is the safer default; versioned writes make updating safe.

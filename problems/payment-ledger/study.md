@@ -1,5 +1,8 @@
 # Study notes: payment ledger
 
+## Short answer
+Record every transaction as an immutable set of debit and credit entries that sum to zero, written atomically in one database transaction, and never edit a stored balance in place. Require an idempotency key on each request and enforce it with a unique constraint, so a retry returns the original result instead of moving money twice. Derive balances from the entries, or keep a running total as a cache that is reconciled against them on a schedule. The hard parts are hot accounts, such as the platform fee account that takes a write on nearly every transaction, correcting mistakes with reversing entries instead of deletes, and answering an auditor who asks for any account's balance on any past date.
+
 ## Key trade-offs
 - **Derived or maintained balances.** Summing entries on every read is always correct and gets slower as history grows. Keeping a running balance is fast and can drift from the entries if any code path updates one without the other. Keep a maintained balance written in the same transaction as the entries, and reconcile it against the history on a schedule.
 - **One transaction or a saga.** A single database transaction across the accounts gives atomicity with no extra design and limits you to one database and its contention. A saga with compensating steps scales across systems and exposes intermediate states you must handle. At 50M transactions a day, the question is whether accounts can be sharded so each transaction stays within one shard.

@@ -1,5 +1,8 @@
 # Study notes: metrics monitoring
 
+## Short answer
+Ingest points through a horizontally scaled collection tier into a time-series store that groups each series by its labels and compresses its samples in time-ordered blocks. Periodically compact older data into lower-resolution rollups and let each query pick the resolution that fits its range, so a year-long chart reads hourly points instead of raw ones. Evaluate alert rules against the incoming stream with a small state machine per alert, so an ongoing incident pages once and later resolves rather than paging on every check. Where it gets hard is label cardinality, which grows memory and storage faster than raw volume, alerting within a minute at fifty million points a second, and a separate, simpler watcher that notices when the monitoring system itself goes quiet.
+
 ## Key trade-offs
 - **Push or pull collection.** Pulling from each target gives you a built-in health signal, since a failed scrape is itself data, and needs service discovery and reachability. Pushing works through firewalls and from short-lived jobs, and a silent sender looks the same as an idle one. Large fleets often mix them.
 - **Label cardinality.** Rich labels such as customer id or request path make slicing easy. Each unique combination creates a new series, and index size and query cost follow the series count, not the point count. Decide which labels are allowed and cap the rest.

@@ -1,5 +1,8 @@
 # Study notes: news feed
 
+## Short answer
+Precompute feeds for most users: when someone posts, a background job appends the post ID to each follower's feed list in a fast store. Accounts with very large followings skip that step, and their recent posts are merged into a reader's feed when it loads. Feeds hold IDs only, and the read path fetches post bodies, authors and counts from caches in one batch. The hard parts are choosing where an account switches from push to pull, building a feed for a new or long-absent user who has nothing precomputed, and keeping ranking inside the 200 ms budget once the feed is ordered by more than time.
+
 ## Key trade-offs
 - **Fan-out on write or on read.** Precomputing each follower's feed makes reads cheap and fast and makes every post cost as many writes as the author has followers. Merging at read time makes posts cheap and reads slow and expensive. Follower count and read-to-write ratio decide it, and the problem has accounts at both extremes.
 - **What the feed stores.** Keeping post ids per user is small and lets edits and deletes apply once, at the cost of a hydration step on every read. Copying post content into each feed makes reads one lookup and makes deletion, edits and storage painful.

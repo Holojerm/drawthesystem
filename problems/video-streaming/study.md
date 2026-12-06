@@ -1,5 +1,8 @@
 # Study notes: video streaming
 
+## Short answer
+Store the original upload, cut it into short segments, and hand those segments to many transcoding workers at once, producing a ladder of resolutions and bitrates. Package the output as an HLS or DASH manifest of small chunks, so the player measures its own throughput and buffer and switches quality between chunks. Serve the chunks from a CDN with an origin shield in front of storage, so a suddenly popular video fills the edge without stampeding the origin. Where it gets hard is stitching parallel output back into one seekable stream, starting playback within two seconds, and balancing transcoding cost between popular uploads and a long tail that is rarely watched.
+
 ## Key trade-offs
 - **Bitrate ladder.** More renditions give a better fit for every connection and cost transcoding time and storage for every video. A fixed ladder is simple, while a per-title ladder saves bandwidth for easy content and needs analysis. Spend the extra effort where a video will be watched a lot.
 - **Segment length.** Short segments let players switch quality quickly and start sooner, and increase request count and per-segment overhead. Long segments are more efficient and slower to adapt. A few seconds is typical, and you should say why.
