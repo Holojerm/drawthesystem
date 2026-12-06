@@ -1,5 +1,8 @@
 # Study notes: URL shortener
 
+## Short answer
+Treat it as two systems: a small write path that mints a unique short code and stores the mapping, and a read path that answers redirects from caches near the user so the database sees almost none of the traffic. Mint codes from a counter that hands each app server a block of numbers, encoded in base62, which never collides and needs no coordination per link. Send click events to a queue and aggregate them away from the request, so a viral link loads the analytics pipeline rather than the redirect. The hard parts are a sudden spike on one link, unique custom aliases under concurrent requests, and making a malicious link stop resolving within seconds while copies of it sit in edge caches.
+
 ## Key trade-offs
 - **Counter or hash for ids.** A counter (range-allocated, then base62 encoded) never collides but leaks creation order and needs a coordinated allocator. A hash of the long URL is stateless but collides, so you need a check-and-retry on insert and a longer code to keep that rare. Guessable ids matter more if links can be private; at 100M links a month either works if you say how you handle the failure case.
 - **Cache-first redirects or fresh reads.** Serving from an edge or regional cache keeps p99 low and protects the database, but every cached copy can outlive a delete, an edit or an abuse takedown. The shorter the TTL, the more the origin is hit. Decide how fast a killed link must stop resolving and pick the mechanism (short TTL, purge, or a small kill list checked on every hit) to match.

@@ -40,6 +40,8 @@ export interface StudyEntry {
  * them to the candidate mid-interview.
  */
 export interface ProblemStudy {
+  /** 3 to 5 sentences: how to design it and where it gets hard, quotable on its own. */
+  shortAnswer: string;
   /** Decisions a strong answer weighs: the tension and what pushes it either way. */
   tradeoffs: StudyEntry[];
   /** Mistakes specific to this problem and why each one hurts. */

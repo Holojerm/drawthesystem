@@ -146,11 +146,12 @@ export function parseProblemMarkdown(markdown, { slug, source = "prompt.md" } = 
 }
 
 /**
- * Parse a problems/<slug>/study.md: candidate-facing study notes with exactly
- * two sections, "## Key trade-offs" and "## Common mistakes", each 3 to 5
- * bullets shaped `- **Title.** Body text.` Throws on anything else, so a
- * malformed note breaks CI here rather than a downstream page. Never reads
- * interviewer.md.
+ * Parse a problems/<slug>/study.md: candidate-facing study notes with three
+ * sections. "## Short answer" is one paragraph of 3 to 5 sentences (how to
+ * design it and where it gets hard) that must make sense quoted on its own.
+ * "## Key trade-offs" and "## Common mistakes" are each 3 to 5 bullets shaped
+ * `- **Title.** Body text.` Throws on anything else, so a malformed note
+ * breaks CI here rather than a downstream page. Never reads interviewer.md.
  */
 export function parseStudyMarkdown(markdown, { source = "study.md" } = {}) {
   const sections = {};
@@ -175,7 +176,19 @@ export function parseStudyMarkdown(markdown, { source = "study.md" } = {}) {
     if (out.length < 3 || out.length > 5) throw new Error(`${source}: "## ${name}" needs 3 to 5 entries, found ${out.length}`);
     return out;
   };
-  return { tradeoffs: entries("Key trade-offs"), mistakes: entries("Common mistakes") };
+  return { shortAnswer: paragraph("Short answer"), tradeoffs: entries("Key trade-offs"), mistakes: entries("Common mistakes") };
+
+  function paragraph(name) {
+    const lines = sections[name];
+    if (!lines) throw new Error(`${source}: missing "## ${name}" section`);
+    const text = lines.map(l => l.trim()).filter(Boolean);
+    if (text.some(l => /^([-*+]|\d+\.|#|>)\s/.test(l))) throw new Error(`${source}: "## ${name}" must be one plain paragraph`);
+    const joined = text.join(" ");
+    // A sentence ends at . ! or ? followed by a space and a capital letter, or at the very end.
+    const sentences = joined.split(/(?<=[.!?])\s+(?=[A-Z])/).filter(Boolean);
+    if (sentences.length < 3 || sentences.length > 5) throw new Error(`${source}: "## ${name}" needs 3 to 5 sentences, found ${sentences.length}`);
+    return joined;
+  }
 }
 
 /** Assemble the public content shape from raw markdown strings. */

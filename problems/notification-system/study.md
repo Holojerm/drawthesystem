@@ -1,5 +1,8 @@
 # Study notes: notification system
 
+## Short answer
+Accept every request through one API that requires a caller-provided key for each logical notification, and remember that key so a retry after a timeout is recognised and dropped. Route each request to a queue for its urgency class, so one-time codes and security alerts never wait behind a bulk marketing send. Check opt-outs, channel choices and quiet hours inside the service from a cached store, then hand delivery to separate workers per channel and vendor. The tricky parts are deciding how long to remember keys, isolating one failing vendor so the rest keep flowing, and telling a temporary failure, which is retried or rerouted, from a permanent one, which is parked for inspection.
+
 ## Key trade-offs
 - **Idempotency key source and scope.** A caller-supplied key lets a retry after a timeout be recognised, since the server cannot know the first request arrived. Scoping it too narrowly lets duplicates through, and too broadly suppresses legitimate repeats. Retain keys long enough to cover real retry windows and no longer.
 - **One queue or several priority lanes.** A single queue is simple and lets a marketing blast delay a login code. Separate lanes by urgency need their own capacity and rate limits so bulk traffic cannot starve or flood the fast path. Isolation costs more idle capacity.

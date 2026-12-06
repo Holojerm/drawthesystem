@@ -1,5 +1,8 @@
 # Study notes: ride-hailing dispatch
 
+## Short answer
+Keep available drivers in an in-memory geospatial index, such as geohash cells or a quadtree, sharded by region and updated from each driver's location ping every few seconds. A ride request searches the rider's cell and its neighbours, ranks candidates by estimated pickup time, and claims the best driver with a single atomic status change so two riders can never get the same car. After the match, location updates stream to the rider's app through a pub/sub channel. The difficult parts are cell boundaries, more than a million location writes a second at peak, and surges where one small area suddenly holds thousands of requests and candidates at once.
+
 ## Key trade-offs
 - **Spatial index choice.** Geohash cells are simple, work with ordinary key-value stores and have uneven density, with awkward neighbours at cell edges. A quadtree adapts to dense areas and is harder to shard and update. Fixed-size cells are easy to reason about, and a busy city centre will overload one.
 - **Cell size.** Small cells make each lookup cheap and need more cells to search and more updates when a driver crosses a boundary. Large cells reduce crossings and return more candidates to filter. Density should drive it, so you may need different sizes for city and countryside.
