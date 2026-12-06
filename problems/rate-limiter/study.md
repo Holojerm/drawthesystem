@@ -1,5 +1,8 @@
 # Study notes: rate limiter
 
+## Short answer
+Keep the counters in a shared, low-latency store that every gateway node calls once per request, keyed by API key and endpoint, and update them with one atomic operation so checking and incrementing cannot race. A token bucket or a sliding-window counter gives a good balance of burst tolerance, memory and accuracy at half a million requests a second. Hold quotas in a config service that pushes changes to every gateway within seconds and caches them locally. Where it gets hard is staying under a few milliseconds per decision, shielding the limiter's own store from the spike it exists to absorb, and choosing explicitly what happens when the limiter is unreachable: admit paying traffic, but keep a local backstop that still stops abuse.
+
 ## Key trade-offs
 - **Algorithm.** A token bucket allows bursts up to its capacity and is cheap to store. A fixed window is the simplest and allows double the limit across a boundary. A sliding window is smoother and costs more memory or an approximation. Pick based on whether bursts are acceptable to the backend.
 - **Central store or local counters.** A shared store enforces one limit across the fleet and puts a network hop on every request. Local counters are fast and let the effective limit grow with node count. A common compromise is local budgets leased from the shared count, which trades some accuracy for far fewer remote calls.

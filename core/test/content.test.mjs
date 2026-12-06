@@ -1,5 +1,6 @@
 // Runs under `node --test core/test` and `bun test core/test` — no framework.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import { buildContent, parseProblemMarkdown, parseStudyMarkdown } from "../content/parse.mjs";
@@ -85,6 +86,10 @@ test("loadContent scans problems/ off disk and finds the real, generic-only cata
 
 const STUDY = `# Study notes: x
 
+## Short answer
+Mint codes from a counter. Serve redirects from a cache.
+Log clicks off the request path.
+
 ## Key trade-offs
 - **Counter or hash.** One tension. Two sentences.
 - **Cache or fresh.** Another.
@@ -101,6 +106,13 @@ test("parseStudyMarkdown reads both lists into title and text", () => {
   assert.deepEqual(study.tradeoffs[0], { title: "Counter or hash", text: "One tension. Two sentences." });
   assert.equal(study.tradeoffs.length, 3);
   assert.equal(study.mistakes[2].title, "No kill path");
+  assert.equal(study.shortAnswer, "Mint codes from a counter. Serve redirects from a cache. Log clicks off the request path.");
+});
+
+test("parseStudyMarkdown wants a plain short answer of 3 to 5 sentences", () => {
+  assert.throws(() => parseStudyMarkdown(STUDY.replace("## Short answer", "## Answer")), /missing "## Short answer"/);
+  assert.throws(() => parseStudyMarkdown(STUDY.replace("Log clicks off the request path.", "")), /needs 3 to 5 sentences, found 2/);
+  assert.throws(() => parseStudyMarkdown(STUDY.replace("Log clicks", "- Log clicks")), /one plain paragraph/);
 });
 
 test("parseStudyMarkdown rejects a missing section, a bad line and a wrong count", () => {
@@ -119,6 +131,36 @@ test("buildContent attaches study notes by slug and leaves null without them", (
   });
   assert.equal(content.problemsBySlug.alpha.study.tradeoffs.length, 3);
   assert.equal(content.problemsBySlug.beta.study, null);
+});
+
+const words = text => text.toLowerCase().match(/[a-z0-9]+(?:['-][a-z0-9]+)*/g) ?? [];
+const shingles = (text, n) => {
+  const list = words(text);
+  const out = new Set();
+  for (let i = 0; i + n <= list.length; i++) out.add(list.slice(i, i + n).join(" "));
+  return out;
+};
+
+test("every real short answer is its own prose and keeps the hidden notes hidden", () => {
+  const problems = loadContent().problems;
+  const seen = [];
+  for (const p of problems) {
+    const answer = p.study.shortAnswer;
+    assert.ok(answer.length > 300 && answer.length < 900, `${p.slug}: short answer is ${answer.length} chars`);
+    assert.ok(!/[\u2014\u2013]/.test(answer), `${p.slug}: dash in the short answer`);
+    // No run of six words lifted from interviewer.md, the hidden answer key.
+    const hidden = readFileSync(new URL(`../../problems/${p.slug}/interviewer.md`, import.meta.url), "utf8");
+    const lifted = [...shingles(answer, 6)].filter(s => shingles(hidden, 6).has(s));
+    assert.deepEqual(lifted, [], `${p.slug}: short answer repeats interviewer.md`);
+    // Distinct from every other answer, well clear of a near-copy.
+    const own = shingles(answer, 3);
+    for (const other of seen) {
+      const shared = [...own].filter(s => other.set.has(s)).length;
+      const similarity = shared / (own.size + other.set.size - shared);
+      assert.ok(similarity < 0.1, `${p.slug} and ${other.slug} share ${similarity.toFixed(2)} of their 3-word runs`);
+    }
+    seen.push({ slug: p.slug, set: own });
+  }
 });
 
 test("every real problem has 3 to 5 trade-offs and mistakes, free of hidden-key language", () => {

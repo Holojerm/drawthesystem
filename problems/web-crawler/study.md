@@ -1,5 +1,8 @@
 # Study notes: web crawler
 
+## Short answer
+Organise the URL frontier as one queue per host, with a scheduler that gives each host a fetch slot no more often than its politeness limit and robots.txt allow. Fetchers download pages, parsers extract and normalise links, and a large dedup store checks each canonical URL before it enters the frontier. Schedule recrawls from how often each page has actually changed, so news pages come back within minutes and archive pages within months. The hard parts are fair scheduling across hosts of very different sizes, near-duplicate URLs and content, and traps such as endless calendars, which a cap on each host's queue and share of the fleet keeps contained.
+
 ## Key trade-offs
 - **Frontier structure.** One global priority queue is simple and makes per-site politeness an extra check. Queues partitioned by host build politeness in and need a scheduler to pick between hosts. At a billion pages a month, a host-aware structure is closer to a requirement than an optimisation.
 - **Breadth-first or priority-driven.** Breadth-first covers the web evenly and wastes effort on low-value pages. Prioritising by importance, change rate or link signals finds valuable content sooner and requires computing those signals and avoids starving the rest.

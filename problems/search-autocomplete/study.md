@@ -1,5 +1,8 @@
 # Study notes: search autocomplete
 
+## Short answer
+Serve suggestions from a prefix tree held in memory, where every node stores its precomputed top results, so a lookup costs only the length of the typed prefix. Build and rank that structure offline from aggregated query logs, and run a streaming job over recent searches that patches trending terms in within minutes. Cache short, popular prefixes at the edge and in the browser, and debounce keystrokes on the client. The hard parts are refreshing the stored top results without rebuilding everything, filtering unsafe suggestions, and failing quietly by returning nothing when the service is slow, because a blocked search box is worse than an empty list.
+
 ## Key trade-offs
 - **Trie in memory or an index.** An in-memory trie with top results stored per node gives lookups proportional to the prefix length, and uses memory and needs a rebuild process. A search index or sorted store is easier to operate and slower per request. Memory cost depends on how many distinct queries you keep.
 - **How many queries to keep.** Keeping every query ever typed includes typos and one-off strings that will never be suggested. Pruning by minimum count or recency shrinks the structure a lot and drops legitimate rare queries.

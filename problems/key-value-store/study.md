@@ -1,5 +1,8 @@
 # Study notes: key-value store
 
+## Short answer
+Partition the keyspace with consistent hashing and many virtual nodes per server, so adding or removing a machine moves only its fair share of keys and load stays even. Replicate each key to several nodes and let every request choose how many replicas must confirm a write and answer a read; when those two counts overlap, a read sees the latest write, and smaller counts trade that guarantee for speed. Cover short outages with hinted handoff and longer ones with background repair that compares replicas. The difficult parts are resolving conflicting writes without trusting wall clocks, holding p99 reads under 10 ms while a rebalance copies data, and spreading the load of a few very hot keys.
+
 ## Key trade-offs
 - **Consistency level and latency.** Waiting for a majority of replicas on every read and write gives strong guarantees and pays the slowest replica in the quorum on each request. Reading or writing one replica is fast and can return stale data. Offering the choice per request lets callers pick, and makes you explain what each setting guarantees.
 - **Replica count.** Three copies survive one failure and a rebalance at a time with reasonable cost. Five tolerate more and cost more storage and write traffic. The number should follow how long a failed node stays down and how often a second failure overlaps.
