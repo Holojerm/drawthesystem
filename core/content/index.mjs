@@ -24,6 +24,7 @@ import researchMd from "../../skills/research/SKILL.md";
 import researcherMd from "../../skills/research/references/researcher.md";
 import scenarioMd from "../../skills/scenario/SKILL.md";
 import solutionMd from "../../skills/solution/SKILL.md";
+import warmupMd from "../../skills/warmup/SKILL.md";
 import rubricMd from "../../rubric/rubric.md";
 
 import chatSystemMd from "../../problems/chat-system/prompt.md";
@@ -69,6 +70,7 @@ const content = buildContent({
     research: researchMd,
     scenario: scenarioMd,
     solution: solutionMd,
+    warmup: warmupMd,
   },
   references: {
     research: { "references/researcher.md": researcherMd },

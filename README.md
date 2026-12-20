@@ -13,6 +13,7 @@ If you would rather not run it, there is a hosted version at [drawthesystem.com]
 ```
 /research stripe <job-url>   # eng blog, talks, scale, reported prompts → companies/stripe/profile.md
 /scenario stripe 3           # company-flavoured prompt + hidden interviewer notes + canvas → sessions/…
+/warmup url-shortener        # five minutes, text only in the chat: short design, a probe or two, quick grade
 /mock --voice                # timed, spoken mock interview; "look at the diagram" any time → feedback.md
 /critique                    # async: grade canvas + notes against the rubric
 /solution                    # reference architecture: full map + realistic 45-min answer + diff vs. yours
