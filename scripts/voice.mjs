@@ -24,6 +24,7 @@ import { spawn } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { isLocalRequest } from "./local-only.mjs";
 
 const PORT = Number(process.env.VOICE_PORT ?? argOf("--port") ?? 7788);
 const LANG = process.env.VOICE_LANG ?? "en-US";
@@ -50,12 +51,14 @@ if (cmd === "serve") {
   mkdirSync(dirname(logPath), { recursive: true });
   const log = (who, text) => { const line = `**${who}:** ${text}\n\n`; state.transcript.push(line); appendFileSync(logPath, line); };
 
-  const json = (res, code, obj) => { res.writeHead(code, { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" }); res.end(JSON.stringify(obj)); };
+  const json = (res, code, obj) => { res.writeHead(code, { "Content-Type": "application/json" }); res.end(JSON.stringify(obj)); };
   const body = req => new Promise(r => { let s = ""; req.on("data", d => s += d).on("end", () => r(s ? JSON.parse(s) : {})); });
 
   http.createServer(async (req, res) => {
     const u = new URL(req.url, base);
     if (req.method === "GET" && u.pathname === "/") { res.writeHead(200, { "Content-Type": "text/html" }); return res.end(PAGE); }
+    const { host, origin, "sec-fetch-site": secFetchSite } = req.headers;
+    if (!isLocalRequest({ host, origin, secFetchSite, remoteAddress: req.socket.remoteAddress })) return json(res, 403, { error: "local requests only" });
     if (u.pathname === "/status") return json(res, 200, { up: true, browserAttached: Date.now() - state.lastSeen < 5000, pendingSpeech: state.outbox.length, transcriptLines: state.transcript.length });
     if (u.pathname === "/speak" && req.method === "POST") { const { text } = await body(req); state.outbox.push(text); log("Interviewer", text); return json(res, 200, { queued: true }); }
     if (u.pathname === "/poll") { state.lastSeen = Date.now(); const items = state.outbox.splice(0); return json(res, 200, { speak: items, listening: state.waiters.length > 0 }); }
@@ -75,7 +78,7 @@ if (cmd === "serve") {
     }
     if (u.pathname === "/log") { res.writeHead(200, { "Content-Type": "text/markdown" }); return res.end(state.transcript.join("")); }
     json(res, 404, { error: "not found" });
-  }).listen(PORT, () => {
+  }).listen(PORT, "127.0.0.1", () => {
     console.log(`voice bridge on ${base}  (transcript → ${logPath})`);
     const opener = process.platform === "darwin" ? "open" : process.platform === "win32" ? "start" : "xdg-open";
     if (!process.argv.includes("--no-open")) spawn(opener, [base], { stdio: "ignore", detached: true }).unref();

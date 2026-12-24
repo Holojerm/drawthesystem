@@ -11,6 +11,8 @@ export default defineNuxtConfig({
     // Repo root (parent of web/). Override with DRAWTHESYSTEM_ROOT to point at another checkout.
     repoRoot: process.env.DRAWTHESYSTEM_ROOT ?? fileURLToPath(new URL("..", import.meta.url)),
   },
+  // server/ shares files with scripts/. Left external, their relative path breaks in the bundle.
+  nitro: { externals: { inline: [fileURLToPath(new URL("../scripts", import.meta.url))] } },
   vite: {
     define: { "process.env.IS_PREACT": JSON.stringify("false") },
     optimizeDeps: { include: ["react", "react-dom", "react-dom/client", "@excalidraw/excalidraw"] },
